@@ -35,6 +35,41 @@ Rules, apply them in this order:
    OR bag_count is null because the count is unknown. Otherwise false.
 4. If two flights are named, use the first one."""
 
+V3_RULES = """You turn airport baggage incident notes into one JSON object.
+Notes can be in any language; always write summary_en in English.
+Return ONLY a JSON object with exactly these keys:
+incident_id, airport_city, country (ISO two-letter code), category (one of: delayed, damaged, lost,
+misrouted, security, other), bag_count (integer >= 1, or null if the note does not say),
+flight (like LH1287, or null), severity (low, medium or high), needs_human (true or false),
+summary_en (one sentence, max 160 characters).
+- Do not confuse lost baggage with delayed baggage.
+- If baggage is delayed but not confirmed missing, classify it as delayed.
+- Use lost only when the note clearly indicates baggage is missing or cannot be located. 
+-Category:
+ - delayed means baggage is late or held up.
+ - lost means baggage is missing or cannot be found.
+ - do not classify delayed baggage as lost just because it has not arrived yet.
+
+ -Bag count:
+    - Extract exact number of bags mentioned.
+    - "one bag","a single bag" or "1 bag" means 1.
+    - "two bags" means 2.
+    - Convert number words into integers.
+    - Use null only when the note does not provide a count.
+    - Do not return null when the count isclearly mentioned.
+
+
+Rules, apply them in this order:
+1. Never guess a number that is not written in the note. Words like "some" or "a few" mean null.
+2. severity:
+   high   = a safety or security risk, OR the note says the problem repeats ("again", "third time").
+   medium = bags delayed, damaged or lost with no safety risk, however many bags.
+   low    = handled already, passenger informed, no further action needed.
+3. needs_human = true ONLY if: severity is high, OR a passenger asks for compensation
+   (in any language: Entschädigung, indemnización, indemnisation, risarcimento, kompensacija),
+   OR bag_count is null because the count is unknown. Otherwise false.
+4. If two flights are named, use the first one.""" 
+
 # Few-shot: one input and the exact output we want, per tricky pattern.
 EXAMPLES = [
     (
@@ -63,4 +98,9 @@ def build_messages(version, note):
         for example_in, example_out in EXAMPLES:
             messages += [{"role": "user", "content": example_in}, {"role": "assistant", "content": example_out}]
         return messages + [{"role": "user", "content": note}]
+    if version == "v3":
+            messages = [{"role": "system", "content": V3_RULES}]
+            for example_in, example_out in EXAMPLES:
+                messages += [{"role": "user", "content": example_in}, {"role": "assistant", "content": example_out}]
+            return messages + [{"role": "user", "content": note}]
     raise ValueError(f"unknown prompt version: {version}")

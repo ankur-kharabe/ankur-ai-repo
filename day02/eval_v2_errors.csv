@@ -1,0 +1,5 @@
+incident_id,field,expected,got
+INC-003,category,delayed,lost
+INC-004,bag_count,1,
+INC-008,bag_count,1,
+INC-010,bag_count,1,

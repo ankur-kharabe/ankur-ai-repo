@@ -13,7 +13,12 @@ def dedupe_latest(rows):
           -> [{"id": "A", "ts": 5}, {"id": "B", "ts": 2}]
     Aim: one pass with a dict, then one sort."""
     # your code here
-    return []
+    latest = {}    
+    for r in rows:
+        if r["id"] not in latest or r["ts"] >= latest[r["id"]]["ts"]:
+            latest[r["id"]] = r
+    rsult=sorted(latest.values(),key=lambda r:r["id"])
+    return list(latest.values())
 
 
 def busiest_window_fast(timestamps, window):
@@ -22,7 +27,13 @@ def busiest_window_fast(timestamps, window):
     Example: [1, 2, 3, 10], window 5 -> 3
     Your Day 1 version restarted the inner loop for every i. Here the left pointer only moves forward."""
     # your code here
-    return 0
+    t = sorted(timestamps)    
+    best = left = 0    
+    for right in range(len(t)):        
+        while t[right] - t[left] >= window:            
+            left += 1        
+        best = max(best, right - left + 1)    
+    return best
 
 
 def longest_calm_stretch(loads, limit):
@@ -31,7 +42,18 @@ def longest_calm_stretch(loads, limit):
     Example: [3, 1, 2, 7, 1, 1], limit 6 -> 3   (3 + 1 + 2 = 6)
     Aim: sliding window, O(n)."""
     # your code here
-    return 0
+    left=total=best=0
+    for right in range(len(loads)):
+        total+=loads[right]
+
+        while total>limit:
+            total-=loads[left]
+            left+=1
+        length=right-left+1
+
+        if length > best:
+            best=length
+    return best
 
 
 def balanced(text):
@@ -40,7 +62,27 @@ def balanced(text):
     Example: "cfg{rules[(a)]}" -> True,  "([)]" -> False
     Aim: a stack (a Python list)."""
     # your code here
-    return False
+    rules=[]
+
+    for ch in text:
+        if ch == "(" or ch == "[" or ch== "{":
+            rules.append(ch)
+        elif ch == ")" or ch == "]" or ch== "}":
+            if len(rules)==0:
+                return False
+
+            last=rules.pop()
+
+            if ch == ")" and last != "(":
+                return False
+            elif ch == "]" and last != "[":
+                return False
+            elif ch == "}" and last != "{":
+                return False
+    if len(rules) ==0:
+        return True
+    else:
+        return False
 
 
 def _timing_test():

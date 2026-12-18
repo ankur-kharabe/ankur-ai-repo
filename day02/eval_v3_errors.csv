@@ -1,0 +1,2 @@
+incident_id,field,expected,got
+INC-004,bag_count,1,

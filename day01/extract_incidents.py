@@ -10,6 +10,7 @@ import sys
 import time
 from pathlib import Path
 from typing import Literal, Optional
+from pydantic import model_validator
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -38,6 +39,13 @@ class Incident(BaseModel):
     needs_human: bool
     summary_en: str = Field(max_length=160)
 
+    @model_validator(mode="after")
+    def check_business_rules(self)->"Incident":
+        if self.severity== "high" and not self.needs_human:
+            raise ValueError("High severity incidents must have needs_human=True")
+        if self.category=="security" and self.severity != "high":
+            raise ValueError("Security incidents must have severity='high'")
+        return self       
 
 SYSTEM = """You turn airport baggage incident notes into one JSON object.
 Notes can be in any language; always write summary_en in English.

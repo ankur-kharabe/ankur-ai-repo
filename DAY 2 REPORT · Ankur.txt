@@ -526,7 +526,7 @@ Proposed changes : 1. Parallel processing
 10. GitHub repository link 
 https://github.com/ankur-kharabe/ankur-ai-repo/tree/feature_test
 
-11. Voice notes sent on WhatsApp (Day 1 and Day 2)? Length in seconds: 
+11. Voice notes sent on WhatsApp (Day 1 and Day 2)? Length in seconds: 1.22 min & 2.19 min
 
 12. Where I got stuck or what confused me: adding rules, update functions, sometime, I use gpt to check my answers and correct them, but try to use after I apply something.
 

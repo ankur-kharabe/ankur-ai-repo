@@ -1,0 +1,13 @@
+# secrets: never upload
+.env
+.env.*
+!.env.example
+# local Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# uploaded course zips
+*.zip
+Keys.txt
+fde-course

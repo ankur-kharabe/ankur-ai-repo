@@ -1,0 +1,54 @@
+Block 0:
+1.  After counting words into d, what does max(d, key=d.get) return: the biggest key, or the key with the biggest value?
+----- the key with the biggest value
+
+2.To keep the latest row per id, when exactly do you replace the row you already hold?
+----- end_time update and flag_latest reset. replace existing row with later timestamp.
+
+3.JSON mode already returns valid JSON. Why do we still validate with Pydantic? 
+----- JSON validates JSON syntax while pydantic checks whether data has correct structure, types, required fields, and business constraints (I dont know practically, but this is conceptually)
+
+4. When validation fails, what does the extractor send back to the model, and why? 
+----- to correct response with feedback and retry
+
+5. Why must bag_count be null for INC-006 ("Not sure how many") and never a guess like 5?
+----- when we encounter INC-006, it means there are more than one, but may be because it goes out of bound or any unknown exception, we must identify and calculate by different approach leading to incorrect conclusion.
+
+
+ Q1 printed
+d = {} 
+for w in "a b a c a".split():      # ['a','b','a','c','a']    
+    d[w] = d.get(w, 0) + 1         # d = {'a': 3, 'b': 1, 'c': 1} 
+print(max(d, key=d.get), len(d))   # max over KEYS, ranked by d.get(key) -> 'a';  3 distinct keys
+
+a 3
+
+Q2: keep the latest, not the first Your version stored the first row seen per id and never compared ts, and it was missing a colon after if key not in result. The fix is one condition:
+
+def dedupe(rows):
+    latest = {}    
+    for r in rows:
+        if r["id"] not in latest or r["ts"] > latest[r["id"]]["ts"]:
+            latest[r["id"]] = r
+    return list(latest.values())
+
+dedupe([
+    {"id": 1, "ts": 100},
+    {"id": 2, "ts": 200},
+    {"id": 1, "ts": 150}
+])
+
+Q3 · busiest_window: from O(n squared) to O(n log n) Your Day 1 solution passed every test, well done. But for each i it restarted j from i. If all events fall in one window, that is n + (n-1) + ... = about n squared / 2 steps: 3,000 events means 4.5 million steps. The two-pointer version never moves a pointer backwards, so each pointer crosses the list once.
+
+def busiest_window(timestamps, window):
+    t = sorted(timestamps)    
+    best = left = 0    
+    for right in range(len(t)):        
+        while t[right] - t[left] >= window:            
+            left += 1        
+            best = max(best, right - left + 1)    
+    return best
+
+bs = busiest_window([1, 2, 3, 4, 5, 6], 3)   # 3 (the window [4,5,6] has 3 timestamps)
+print(bs)
+

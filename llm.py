@@ -21,7 +21,7 @@ PROVIDER = os.getenv("LLM_PROVIDER", "groq").strip().lower()
 
 # Tried in order: if the first model is busy or retired, the next one answers.
 MODELS = {
-    "groq": ["openai/gpt-oss-20b"],# "llama-3.3-70b-versatile"],#, "llama-3.1-8b-instant"],
+    "groq": ["openai/gpt-oss-20b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
     "ollama": [os.getenv("OLLAMA_MODEL", "qwen3:4b")],
     "mock": ["mock-model"],
 }

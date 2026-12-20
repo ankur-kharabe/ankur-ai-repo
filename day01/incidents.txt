@@ -1,0 +1,23 @@
+ID: INC-001
+From: Ops desk, Vilnius (LT), 06:42
+Flight BT341 to Riga. 2 bags missed the connection, still on belt 4. Passenger informed. Rebook on next flight.
+---
+ID: INC-002
+From: Handling team, Frankfurt (DE), 09:15
+Koffer bei der Entladung beschädigt, Rad abgebrochen. Flug LH1287. Ein Gepäckstück. Passagier verlangt Entschädigung.
+---
+ID: INC-003
+From: Night supervisor, Amsterdam (NL), 23:58
+Drie tassen van vlucht KL1771 staan nog in de sorteerhal, scanner op lijn 7 werkt niet. Geen passagiers geïnformeerd.
+---
+ID: INC-004
+From: Security, Dublin (IE), 14:20
+Unattended bag at gate B12, area closed, police on site. No flight assigned to the bag yet.
+---
+ID: INC-005
+From: Customer desk, Lisbon (PT), 11:05
+Passenger says her suitcase never arrived from flight TP1351. Tag scanned at origin only. Third complaint today about this route.
+---
+ID: INC-006
+From: Belt operator, Vilnius (LT), 17:30
+Tag reader fault again. Some bags sent to the wrong chute. Not sure how many. Flights FR2911 and W61883 affected.

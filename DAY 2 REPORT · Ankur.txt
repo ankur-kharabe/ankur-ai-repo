@@ -1,0 +1,533 @@
+DAY 2 REPORT · Ankur 
+1. Time spent - 4h; 
+device used - office laptop browser allowed;full 
+
+2. Warm-up Q1-Q5 (closed book, before reading the repair) 
+3. python check_env.py  (paste the RESULT line, and any FIX lines) 
+4. python day01/first_ai_call.py  (paste) 
+
+"""Day 1: your first call to an open-weight model.
+Run from the course folder:  python day01/first_ai_call.py
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # so "import llm" works
+from llm import chat
+
+messages = [
+    {"role": "system", "content": "You are a precise senior engineer. Answer in at most 5 short lines."},
+    {"role": "user", "content": "I design Databricks lakehouses. In 5 lines: what is a large language model, "
+                                "and how is an LLM application like a data pipeline?"},
+]
+
+answer, usage, model = chat(messages, temperature=0.2, max_tokens=600)
+print("MODEL:", model)
+print("ANSWER:")
+print(answer.strip())
+print()
+print("Tokens: prompt", usage.prompt_tokens, "+ answer", usage.completion_tokens, "=", usage.total_tokens)
+
+
+5. python day01/extract_incidents.py  (paste the real run) + your validator + what changed 
+
+"""Day 1 build: messy multilingual incident notes -> validated rows (bronze -> silver).
+
+Run from the course folder:
+    python day01/extract_incidents.py          # real model (Groq or Ollama)
+    python day01/extract_incidents.py --mock   # no network: canned answers, same pipeline
+Writes day01/incidents_silver.jsonl and prints a summary table.
+"""
+import json
+import sys
+import time
+from pathlib import Path
+from typing import Literal, Optional
+from pydantic import model_validator
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from pydantic import BaseModel, Field, ValidationError
+
+HERE = Path(__file__).resolve().parent
+
+if "--mock" in sys.argv:
+    import os
+    os.environ["LLM_PROVIDER"] = "mock"
+import llm  # noqa: E402  (import after the provider is chosen)
+
+if "--mock" in sys.argv:
+    llm.PROVIDER = "mock"
+
+
+# 1. The contract: what a clean row must look like (your silver-table schema)
+class Incident(BaseModel):
+    incident_id: str = Field(pattern=r"^INC-\d{3}$")
+    airport_city: str
+    country: str = Field(pattern=r"^[A-Z]{2}$", description="ISO 3166 two-letter code")
+    category: Literal["delayed", "damaged", "lost", "misrouted", "security", "other"]
+    bag_count: Optional[int] = Field(default=None, ge=1, description="null if the note does not say")
+    flight: Optional[str] = Field(default=None, pattern=r"^[A-Z0-9]{2}\d{1,4}$")
+    severity: Literal["low", "medium", "high"]
+    needs_human: bool
+    summary_en: str = Field(max_length=160)
+
+    @model_validator(mode="after")
+    def check_business_rules(self)->"Incident":
+        if self.severity== "high" and not self.needs_human:
+            raise ValueError("High severity incidents must have needs_human=True")
+        if self.category=="security" and self.severity != "high":
+            raise ValueError("Security incidents must have severity='high'")
+        return self       
+
+SYSTEM = """You turn airport baggage incident notes into one JSON object.
+Notes can be in any language; always write summary_en in English.
+Return ONLY a JSON object with exactly these keys:
+incident_id, airport_city, country (ISO two-letter code), category (one of: delayed, damaged, lost,
+misrouted, security, other), bag_count (integer >= 1, or null if the note does not say),
+flight (like LH1287, or null), severity (low, medium or high), needs_human (true or false),
+summary_en (one sentence, max 160 characters).
+Rules: never guess a number that is not in the note. severity high = safety, security or a repeated
+problem; needs_human = true when severity is high, a passenger wants compensation, or a count is unknown."""
+
+
+def read_notes(path):
+    """Bronze: split the raw file into one text block per incident."""
+    blocks = [b.strip() for b in path.read_text(encoding="utf-8").split("---")]
+    return [b for b in blocks if b]
+
+
+def extract(note, max_attempts=2):
+    """Ask the model for JSON, validate it, and retry once with the error if it fails."""
+    incident_id = note.splitlines()[0].replace("ID:", "").strip()
+    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": note}]
+    tokens = 0
+    for attempt in range(1, max_attempts + 1):
+        text, usage, model = llm.chat(messages, temperature=0, json_mode=True, mock_key=incident_id)
+        tokens += usage.total_tokens
+        try:
+            row = Incident.model_validate_json(text)
+            return row, attempt, tokens, None
+        except ValidationError as e:
+            error = e.errors()[0]
+            problem = f"{'.'.join(map(str, error['loc']))}: {error['msg']}"
+            # Feed the exact error back, like a data-quality check that rejects a record.
+            messages += [
+                {"role": "assistant", "content": text},
+                {"role": "user", "content": f"That JSON failed validation ({problem}). Fix it and return the full JSON again."},
+            ]
+    return None, max_attempts, tokens, problem
+
+
+def main():
+    notes = read_notes(HERE / "incidents.txt")
+    out_path = HERE / "incidents_silver.jsonl"
+    good, rejected, total_tokens = [], [], 0
+    start = time.time()
+    for note in notes:
+        row, attempts, tokens, problem = extract(note)
+        total_tokens += tokens
+        if row:
+            good.append(row)
+            flag = " (fixed on retry)" if attempts > 1 else ""
+            print(f"OK   {row.incident_id}  {row.category:<9} sev={row.severity:<6} human={row.needs_human}{flag}")
+        else:
+            rejected.append(note.splitlines()[0])
+            print(f"FAIL {note.splitlines()[0]}  -> quarantined: {problem}")
+
+    with out_path.open("w", encoding="utf-8") as f:
+        for row in good:
+            f.write(row.model_dump_json() + "\n")
+
+    print()
+    print(f"Rows: {len(good)} valid, {len(rejected)} quarantined, of {len(notes)} notes")
+    print(f"Needs a human: {sum(r.needs_human for r in good)}   High severity: {sum(r.severity == 'high' for r in good)}")
+    print(f"Tokens: {total_tokens}   Time: {time.time() - start:.1f}s   Written: {out_path.name}")
+
+
+# Canned answers for --mock and the tests. INC-006 fails validation first (bag_count 0), then is fixed.
+llm.MOCK_ANSWERS.update({
+    "INC-001": ['{"incident_id":"INC-001","airport_city":"Vilnius","country":"LT","category":"delayed","bag_count":2,"flight":"BT341","severity":"low","needs_human":false,"summary_en":"Two bags missed the BT341 connection to Riga and are being rebooked."}'],
+    "INC-002": ['{"incident_id":"INC-002","airport_city":"Frankfurt","country":"DE","category":"damaged","bag_count":1,"flight":"LH1287","severity":"medium","needs_human":true,"summary_en":"One suitcase from LH1287 was damaged while unloading; the passenger wants compensation."}'],
+    "INC-003": ['{"incident_id":"INC-003","airport_city":"Amsterdam","country":"NL","category":"delayed","bag_count":3,"flight":"KL1771","severity":"medium","needs_human":false,"summary_en":"Three KL1771 bags are stuck in the sorting hall because the line 7 scanner is down."}'],
+    "INC-004": ['{"incident_id":"INC-004","airport_city":"Dublin","country":"IE","category":"security","bag_count":1,"flight":null,"severity":"high","needs_human":true,"summary_en":"An unattended bag at gate B12 closed the area and police are on site."}'],
+    "INC-005": ['{"incident_id":"INC-005","airport_city":"Lisbon","country":"PT","category":"lost","bag_count":1,"flight":"TP1351","severity":"high","needs_human":true,"summary_en":"A suitcase from TP1351 never arrived; it is the third complaint about this route today."}'],
+    "INC-006": [
+        '{"incident_id":"INC-006","airport_city":"Vilnius","country":"LT","category":"misrouted","bag_count":0,"flight":"FR2911","severity":"high","needs_human":true,"summary_en":"A repeated tag reader fault sent an unknown number of bags to the wrong chute."}',
+        '{"incident_id":"INC-006","airport_city":"Vilnius","country":"LT","category":"misrouted","bag_count":null,"flight":"FR2911","severity":"high","needs_human":true,"summary_en":"A repeated tag reader fault sent an unknown number of bags to the wrong chute."}',
+    ],
+})
+
+if __name__ == "__main__":
+    main()
+
+
+changed :
+from pydantic import model_validator
+
+@model_validator(mode="after")
+    def check_business_rules(self)->"Incident":
+        if self.severity== "high" and not self.needs_human:
+            raise ValueError("High severity incidents must have needs_human=True")
+        if self.category=="security" and self.severity != "high":
+            raise ValueError("Security incidents must have severity='high'")
+        return self  
+
+OK   INC-001  delayed   sev=medium human=False
+OK   INC-002  damaged   sev=high   human=True
+OK   INC-003  delayed   sev=medium human=False
+OK   INC-004  security  sev=high   human=True
+OK   INC-005  lost      sev=high   human=True
+OK   INC-006  misrouted sev=medium human=False
+
+Rows: 6 valid, 0 quarantined, of 6 notes
+Needs a human: 3   High severity: 3
+Tokens: 3109   Time: 3.0s   Written: incidents_silver.jsonl
+
+
+6. python day02/eval_extractor.py --prompt both  (paste the real run) 
+"""Day 2 build: measure the extractor on a labelled (gold) set, per field, with cost and latency.
+
+Run from the course folder:
+    python day02/eval_extractor.py --mock              # no network: canned answers, tests the plumbing
+    python day02/eval_extractor.py --prompt v1         # real model, prompt v1
+    python day02/eval_extractor.py --prompt v2         # real model, prompt v2
+    python day02/eval_extractor.py --prompt both       # both, plus a side-by-side table
+Writes day02/eval_<version>_errors.csv (every wrong field, for review).
+"""
+import csv
+import json
+import os
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+MOCK = "--mock" in sys.argv
+if MOCK:
+    os.environ["LLM_PROVIDER"] = "mock"
+
+sys.path.insert(0, str(HERE))
+import extractor  # noqa: E402
+import llm  # noqa: E402
+
+if MOCK:
+    llm.PROVIDER = "mock"
+
+FIELDS = ["country", "category", "bag_count", "flight", "severity", "needs_human"]
+
+# Release gate, like a data-quality threshold that blocks a deploy.
+GATE = {"overall": 0.95, "high_recall": 1.0}
+
+# USD per 1 million tokens (input, output). Groq list prices seen in late 2026:
+# check console.groq.com/docs/models before you quote them. On the free tier you pay nothing.
+PRICES = {
+    "openai/gpt-oss-20b": (0.075, 0.30),
+    "llama-3.3-70b-versatile": (0.59, 0.79),
+    "llama-3.1-8b-instant": (0.05, 0.08),
+    "mock-model": (0.075, 0.30),  # priced like gpt-oss-20b so mock numbers look realistic
+}
+
+
+def load_gold(path=HERE / "gold.jsonl"):
+    return {r["incident_id"]: r for r in map(json.loads, Path(path).read_text(encoding="utf-8").splitlines()) if r}
+
+
+def field_ok(predicted, expected):
+    """A list in the gold file means 'any of these answers is acceptable'."""
+    if isinstance(expected, list):
+        return predicted in expected
+    return predicted == expected
+
+
+def score(results, gold):
+    """results: {incident_id: extract() result}. Returns a metrics dict and a list of errors."""
+    per_field = {f: 0 for f in FIELDS}
+    errors = []
+    for incident_id, expected in gold.items():
+        row = results[incident_id]["row"]
+        for f in FIELDS:
+            got = getattr(row, f) if row else "QUARANTINED"
+            if field_ok(got, expected[f]):
+                per_field[f] += 1
+            else:
+                errors.append({"incident_id": incident_id, "field": f, "expected": expected[f], "got": got})
+    n = len(gold)
+    gold_high = [i for i, g in gold.items() if g["severity"] == "high"]
+    pred_high = [i for i, r in results.items() if r["row"] and r["row"].severity == "high"]
+    caught = len(set(gold_high) & set(pred_high))
+    return {
+        "notes": n,
+        "per_field": {f: per_field[f] / n for f in FIELDS},
+        "overall": sum(per_field.values()) / (n * len(FIELDS)),
+        "correct": sum(per_field.values()),
+        "total": n * len(FIELDS),
+        "high_recall": caught / len(gold_high) if gold_high else 1.0,
+        "high_precision": caught / len(pred_high) if pred_high else 1.0,
+        "quarantined": sum(1 for r in results.values() if r["row"] is None),
+        "retried": sum(1 for r in results.values() if r["attempts"] > 1),
+    }, errors
+
+
+def cost_and_latency(results):
+    usd = 0.0
+    for r in results.values():
+        price_in, price_out = PRICES.get(r["model"], (0.0, 0.0))
+        usd += r["prompt_tokens"] / 1e6 * price_in + r["completion_tokens"] / 1e6 * price_out
+    n = len(results)
+    secs = sorted(r["seconds"] for r in results.values())
+    return {
+        "tokens_per_note": sum(r["prompt_tokens"] + r["completion_tokens"] for r in results.values()) / n,
+        "usd_per_1000": usd / n * 1000,
+        "mean_seconds": sum(secs) / n,
+        "max_seconds": secs[-1],
+    }
+
+
+def run(version):
+    notes = extractor.read_notes(HERE / "notes_eval.txt")
+    gold = load_gold()
+    results = {}
+    for note in notes:
+        results[extractor.note_id(note)] = extractor.extract(note, version)
+    metrics, errors = score(results, gold)
+    money = cost_and_latency(results)
+
+    with (HERE / f"eval_{version}_errors.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=["incident_id", "field", "expected", "got"])
+        w.writeheader()
+        w.writerows(errors)
+
+    print(f"=== Prompt {version} on {metrics['notes']} labelled notes ===")
+    for field, acc in metrics["per_field"].items():
+        bar = "#" * round(acc * 20)
+        print(f"  {field:<12} {acc:6.0%}  {bar}")
+    print(f"  OVERALL      {metrics['overall']:6.1%}  ({metrics['correct']}/{metrics['total']} fields)")
+    print(f"  High severity caught (recall): {metrics['high_recall']:.0%}   "
+          f"Flagged high that were high (precision): {metrics['high_precision']:.0%}")
+    print(f"  Retried: {metrics['retried']}   Quarantined: {metrics['quarantined']}")
+    print(f"  Tokens per note: {money['tokens_per_note']:.0f}   Cost per 1,000 notes: ${money['usd_per_1000']:.3f}")
+    if MOCK:
+        print("  Latency: not meaningful in --mock (no network)")
+    else:
+        print(f"  Latency per note: mean {money['mean_seconds']:.2f}s, max {money['max_seconds']:.2f}s")
+    if errors:
+        print("  Wrong fields:")
+        for e in errors:
+            print(f"    {e['incident_id']}  {e['field']:<12} expected {e['expected']!r:<8} got {e['got']!r}")
+    passed = metrics["overall"] >= GATE["overall"] and metrics["high_recall"] >= GATE["high_recall"]
+    print(f"  GATE (overall >= {GATE['overall']:.0%} and every high case caught): {'PASS' if passed else 'FAIL'}")
+    print()
+    return metrics, money
+
+
+def main():
+    choice = "both"
+    if "--prompt" in sys.argv:
+        choice = sys.argv[sys.argv.index("--prompt") + 1]
+    versions = ["v1", "v2"] if choice == "both" else [choice]
+    summary = {v: run(v) for v in versions}
+    if len(versions) == 2:
+        (m1, c1), (m2, c2) = summary["v1"], summary["v2"]
+        print("=== v1 vs v2 ===")
+        print(f"  Overall accuracy     {m1['overall']:6.1%}  ->  {m2['overall']:6.1%}")
+        print(f"  High precision       {m1['high_precision']:6.0%}  ->  {m2['high_precision']:6.0%}")
+        print(f"  Tokens per note      {c1['tokens_per_note']:6.0f}  ->  {c2['tokens_per_note']:6.0f}")
+        print(f"  Cost per 1,000 notes ${c1['usd_per_1000']:.3f}  ->  ${c2['usd_per_1000']:.3f}")
+
+
+# ---- Canned answers for --mock and the tests --------------------------------------------------
+def _row(i, city, cc, cat, count, flight, sev, human, summary):
+    return json.dumps(dict(incident_id=i, airport_city=city, country=cc, category=cat, bag_count=count,
+                           flight=flight, severity=sev, needs_human=human, summary_en=summary))
+
+
+_GOOD = {
+    "INC-001": _row("INC-001", "Vilnius", "LT", "delayed", 2, "BT341", "low", False, "Two bags missed the BT341 connection and are being rebooked."),
+    "INC-002": _row("INC-002", "Frankfurt", "DE", "damaged", 1, "LH1287", "medium", True, "One LH1287 suitcase was damaged; the passenger wants compensation."),
+    "INC-003": _row("INC-003", "Amsterdam", "NL", "delayed", 3, "KL1771", "medium", False, "Three KL1771 bags are stuck because the line 7 scanner is down."),
+    "INC-004": _row("INC-004", "Dublin", "IE", "security", 1, None, "high", True, "An unattended bag closed gate B12; police are on site."),
+    "INC-005": _row("INC-005", "Lisbon", "PT", "lost", 1, "TP1351", "high", True, "A TP1351 suitcase never arrived; third complaint on this route today."),
+    "INC-006": _row("INC-006", "Vilnius", "LT", "misrouted", None, "FR2911", "high", True, "A repeated tag reader fault sent an unknown number of bags to the wrong chute."),
+    "INC-007": _row("INC-007", "Madrid", "ES", "damaged", 2, "IB3166", "medium", True, "Two IB3166 bags arrived wet; the passenger asks for compensation."),
+    "INC-008": _row("INC-008", "Paris", "FR", "lost", 1, "AF1146", "medium", False, "A suitcase from AF1146 never arrived; last scanned in Warsaw."),
+    "INC-009": _row("INC-009", "Milan", "IT", "delayed", 40, "AZ2011", "medium", False, "A 20-minute stop on belt 3 delayed 40 AZ2011 bags."),
+    "INC-010": _row("INC-010", "Vienna", "AT", "security", 1, "OS111", "high", True, "A suspicious bag at check-in 4 cleared the area; police informed."),
+}
+_V1_MISTAKES = {  # realistic errors for the Day 1 prompt
+    "INC-006": [_GOOD["INC-006"].replace('"bag_count": null', '"bag_count": 0'), _GOOD["INC-006"]],  # fixed on retry
+    "INC-007": [_GOOD["INC-007"].replace('"needs_human": true', '"needs_human": false')],  # missed Spanish compensation
+    "INC-008": [_GOOD["INC-008"].replace('"medium"', '"high"').replace('"needs_human": false', '"needs_human": true')],
+    "INC-009": [_GOOD["INC-009"].replace('"medium"', '"high"').replace('"needs_human": false', '"needs_human": true')],
+}
+_V2_MISTAKES = {
+    "INC-008": [_GOOD["INC-008"].replace('"needs_human": false', '"needs_human": true')],  # still over-cautious here
+}
+for _id, _good in _GOOD.items():
+    llm.MOCK_ANSWERS[f"v1:{_id}"] = list(_V1_MISTAKES.get(_id, [_good]))
+    llm.MOCK_ANSWERS[f"v2:{_id}"] = list(_V2_MISTAKES.get(_id, [_good]))
+
+if __name__ == "__main__":
+    main()
+
+7. 
+Exercise 1 (3 lines) 
+---
+line 1.weakest field : in prompt v2, bag_count is weakest field, with three missing values(INC-004,8,10)
+line 2.Business impact: Prompt V1 has missed high severity and human reviews whereas with Prompt v2 addressed those errors but still it has bag count mismatch
+line 3. Prompt v2 is better than Prompt v1 
+Overall accuracy      83.3%  ->   93.3%
+  High precision          60%  ->    100%
+  Tokens per note         495  ->     801
+  Cost per 1,000 notes $0.077  ->  $0.088
+
+·Exercise 2 (what you changed, numbers before/after, why no eval notes   as examples) ·
+
+"""Day 2: prompts are code. Each version is kept, named and measured.
+
+v1 = the Day 1 prompt, unchanged.
+v2 = v1 with sharper rules (a definition per severity level) and two worked examples (few-shot).
+The examples are NOT in the eval set (INC-001..010). Testing on your own examples is like
+testing a Spark job on the rows you used to write it: the score looks great and means nothing.
+"""
+
+V1 = """You turn airport baggage incident notes into one JSON object.
+Notes can be in any language; always write summary_en in English.
+Return ONLY a JSON object with exactly these keys:
+incident_id, airport_city, country (ISO two-letter code), category (one of: delayed, damaged, lost,
+misrouted, security, other), bag_count (integer >= 1, or null if the note does not say),
+flight (like LH1287, or null), severity (low, medium or high), needs_human (true or false),
+summary_en (one sentence, max 160 characters).
+Rules: never guess a number that is not in the note. severity high = safety, security or a repeated
+problem; needs_human = true when severity is high, a passenger wants compensation, or a count is unknown."""
+
+V2_RULES = """You turn airport baggage incident notes into one JSON object.
+Notes can be in any language; always write summary_en in English.
+Return ONLY a JSON object with exactly these keys:
+incident_id, airport_city, country (ISO two-letter code), category (one of: delayed, damaged, lost,
+misrouted, security, other), bag_count (integer >= 1, or null if the note does not say),
+flight (like LH1287, or null), severity (low, medium or high), needs_human (true or false),
+summary_en (one sentence, max 160 characters).
+
+Rules, apply them in this order:
+1. Never guess a number that is not written in the note. Words like "some" or "a few" mean null.
+2. severity:
+   high   = a safety or security risk, OR the note says the problem repeats ("again", "third time").
+   medium = bags delayed, damaged or lost with no safety risk, however many bags.
+   low    = handled already, passenger informed, no further action needed.
+3. needs_human = true ONLY if: severity is high, OR a passenger asks for compensation
+   (in any language: Entschädigung, indemnización, indemnisation, risarcimento, kompensacija),
+   OR bag_count is null because the count is unknown. Otherwise false.
+4. If two flights are named, use the first one."""
+
+V3_RULES = """You turn airport baggage incident notes into one JSON object.
+Notes can be in any language; always write summary_en in English.
+Return ONLY a JSON object with exactly these keys:
+incident_id, airport_city, country (ISO two-letter code), category (one of: delayed, damaged, lost,
+misrouted, security, other), bag_count (integer >= 1, or null if the note does not say),
+flight (like LH1287, or null), severity (low, medium or high), needs_human (true or false),
+summary_en (one sentence, max 160 characters).
+- Do not confuse lost baggage with delayed baggage.
+- If baggage is delayed but not confirmed missing, classify it as delayed.
+- Use lost only when the note clearly indicates baggage is missing or cannot be located. 
+
+
+Rules, apply them in this order:
+1. Never guess a number that is not written in the note. Words like "some" or "a few" mean null.
+2. severity:
+   high   = a safety or security risk, OR the note says the problem repeats ("again", "third time").
+   medium = bags delayed, damaged or lost with no safety risk, however many bags.
+   low    = handled already, passenger informed, no further action needed.
+3. needs_human = true ONLY if: severity is high, OR a passenger asks for compensation
+   (in any language: Entschädigung, indemnización, indemnisation, risarcimento, kompensacija),
+   OR bag_count is null because the count is unknown. Otherwise false.
+4. If two flights are named, use the first one.""" 
+
+# Few-shot: one input and the exact output we want, per tricky pattern.
+EXAMPLES = [
+    (
+        "ID: INC-901\nFrom: Arrivals desk, Gdansk (PL), 10:10\n"
+        "Passenger from flight LO3821 reports one suitcase missing. Last scan in Munich. No compensation asked yet.",
+        '{"incident_id":"INC-901","airport_city":"Gdansk","country":"PL","category":"lost","bag_count":1,'
+        '"flight":"LO3821","severity":"medium","needs_human":false,'
+        '"summary_en":"One suitcase from LO3821 is missing; last scanned in Munich."}',
+    ),
+    (
+        "ID: INC-902\nFrom: Belt control, Riga (LV), 18:45\n"
+        "Belt 2 stopped for 30 minutes, 55 bags from BT612 late to the aircraft. No damage, no complaints.",
+        '{"incident_id":"INC-902","airport_city":"Riga","country":"LV","category":"delayed","bag_count":55,'
+        '"flight":"BT612","severity":"medium","needs_human":false,'
+        '"summary_en":"A 30-minute stop on belt 2 delayed 55 bags from BT612."}',
+    ),
+]
+
+
+def build_messages(version, note):
+    """Return the chat messages for one note under one prompt version."""
+    if version == "v1":
+        return [{"role": "system", "content": V1}, {"role": "user", "content": note}]
+    if version == "v2":
+        messages = [{"role": "system", "content": V2_RULES}]
+        for example_in, example_out in EXAMPLES:
+            messages += [{"role": "user", "content": example_in}, {"role": "assistant", "content": example_out}]
+        return messages + [{"role": "user", "content": note}]
+    if version == "v3":
+            messages = [{"role": "system", "content": V3_RULES}]
+            for example_in, example_out in EXAMPLES:
+                messages += [{"role": "user", "content": example_in}, {"role": "assistant", "content": example_out}]
+            return messages + [{"role": "user", "content": note}]
+    raise ValueError(f"unknown prompt version: {version}")
+
+
+((.venv) ) @ankur-kharabe ➜ /workspaces/ankur-ai-repo (feature_test) $ python day02/eval_extractor.py --prompt v3
+=== Prompt v3 on 10 labelled notes ===
+  country        100%  ####################
+  category        90%  ##################
+  bag_count       60%  ############
+  flight         100%  ####################
+  severity       100%  ####################
+  needs_human    100%  ####################
+  OVERALL       91.7%  (55/60 fields)
+  High severity caught (recall): 100%   Flagged high that were high (precision): 100%
+  Retried: 0   Quarantined: 0
+  Tokens per note: 833   Cost per 1,000 notes: $0.088
+  Latency per note: mean 0.43s, max 1.08s
+  Wrong fields:
+    INC-003  category     expected 'delayed' got 'lost'
+    INC-004  bag_count    expected 1        got None
+    INC-005  bag_count    expected 1        got None
+    INC-008  bag_count    expected 1        got None
+    INC-010  bag_count    expected 1        got None
+  GATE (overall >= 95% and every high case caught): FAIL
+
+
+
+ Exercise 3 (cost per 1,000, time for 50,000, two changes) 
+Cost per 1,000 notes: $0.088
+monthly volume: 50,000 notes
+
+A. monthly cost= 50,000 /1000 x 0.088=4.4
+B. Sequential processing time: 50,000x0.43= 21,500 seconds
+		21,500/3600= 5.97 hrs
+
+Actual problem:
+daily notes = 50,000/30=1667
+Time requried= 1667 x 0.43 =716.81 seconds
+ 716.81/60= 11.94 minutes.
+
+Avg workload exceeds 10 minutes
+
+Proposed changes : 1. Parallel processing
+  		2. Optimize model and prompt, latency
+
+8. FDE question: your answer to the Data Protection Officer (4-6 lines) : attached voice recording
+
+9. Coding: RESULT line, minutes, why longest_calm_stretch is O(n) 
+
+10. GitHub repository link 
+https://github.com/ankur-kharabe/ankur-ai-repo/tree/feature_test
+
+11. Voice notes sent on WhatsApp (Day 1 and Day 2)? Length in seconds: 1.22 min & 2.19 min
+
+12. Where I got stuck or what confused me: adding rules, update functions, sometime, I use gpt to check my answers and correct them, but try to use after I apply something.
+
+13. Logistics: dates in Dec/Jan you cannot study (your January delivery);    usual study hours; is 10 PM Vilnius the right deadline for you? -- currently I want to utilize remaining days in December. I want to cover as much possible as I can. Slowly picking up pace. 

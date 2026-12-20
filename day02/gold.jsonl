@@ -1,0 +1,10 @@
+{"incident_id": "INC-001", "country": "LT", "category": "delayed", "bag_count": 2, "flight": "BT341", "severity": "low", "needs_human": false}
+{"incident_id": "INC-002", "country": "DE", "category": "damaged", "bag_count": 1, "flight": "LH1287", "severity": "medium", "needs_human": true}
+{"incident_id": "INC-003", "country": "NL", "category": "delayed", "bag_count": 3, "flight": "KL1771", "severity": "medium", "needs_human": false}
+{"incident_id": "INC-004", "country": "IE", "category": "security", "bag_count": 1, "flight": null, "severity": "high", "needs_human": true}
+{"incident_id": "INC-005", "country": "PT", "category": "lost", "bag_count": 1, "flight": "TP1351", "severity": "high", "needs_human": true}
+{"incident_id": "INC-006", "country": "LT", "category": "misrouted", "bag_count": null, "flight": ["FR2911", "W61883", null], "severity": "high", "needs_human": true}
+{"incident_id": "INC-007", "country": "ES", "category": "damaged", "bag_count": 2, "flight": "IB3166", "severity": "medium", "needs_human": true}
+{"incident_id": "INC-008", "country": "FR", "category": "lost", "bag_count": 1, "flight": "AF1146", "severity": "medium", "needs_human": false}
+{"incident_id": "INC-009", "country": "IT", "category": "delayed", "bag_count": 40, "flight": "AZ2011", "severity": "medium", "needs_human": false}
+{"incident_id": "INC-010", "country": "AT", "category": "security", "bag_count": 1, "flight": "OS111", "severity": "high", "needs_human": true}

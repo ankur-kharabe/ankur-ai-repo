@@ -1,0 +1,6 @@
+incident_id,field,expected,got
+INC-007,needs_human,True,False
+INC-008,severity,medium,high
+INC-008,needs_human,False,True
+INC-009,severity,medium,high
+INC-009,needs_human,False,True

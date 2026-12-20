@@ -34,6 +34,8 @@ class Incident(BaseModel):
             raise ValueError("severity is high, so needs_human must be true")
         if self.category == "security" and self.severity != "high":
             raise ValueError("category security must have severity high")
+        if self.bag_count is None and not self.needs_human :
+                    raise ValueError("unknown bag count requires human review")
         return self
 
 

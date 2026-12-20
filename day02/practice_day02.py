@@ -17,8 +17,7 @@ def dedupe_latest(rows):
     for r in rows:
         if r["id"] not in latest or r["ts"] >= latest[r["id"]]["ts"]:
             latest[r["id"]] = r
-    rsult=sorted(latest.values(),key=lambda r:r["id"])
-    return list(latest.values())
+    return sorted(latest.values(),key=lambda r:r["id"])
 
 
 def busiest_window_fast(timestamps, window):

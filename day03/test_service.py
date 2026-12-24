@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 os.environ["LLM_PROVIDER"] = "mock"
-ROOT = Path(__file__).resolve().parent.parent.parent
+ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 import llm  # noqa: E402
 
 llm.PROVIDER = "mock"
-from day03_code.day03 import service  # noqa: E402
+from day03 import service  # noqa: E402
 from day02 import extractor  # noqa: E402
 
 client = TestClient(service.app)

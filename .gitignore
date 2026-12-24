@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+Keys.txt
+fde-course
 # local Python
 .venv/
 __pycache__/
@@ -9,5 +11,5 @@ __pycache__/
 .pytest_cache/
 # uploaded course zips
 *.zip
-Keys.txt
-fde-course
+# Day 4: service logs stay in the Codespace
+logs/

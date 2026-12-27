@@ -12,7 +12,16 @@ def pair_to_target(weights, target):
     Same rules as Day 4: return (i, j), i < j, weights[i] + weights[j] == target; the pair with the
     smallest j, and for that j the smallest i; None if there is no pair. Two new tests below catch it."""
     # your code here (delete the raise line)
-    raise NotImplementedError
+    result={}
+
+    for i in range(len(weights)):
+        required=target-weights[i]
+
+        if required in result:
+            return (result[required],i)
+        if weights[i] not in result:
+            result[weights[i]]=i
+    return None
 
 
 def first_at_or_after(times, t):
@@ -20,14 +29,31 @@ def first_at_or_after(times, t):
     or len(times) if there is none.  Example: [3, 5, 5, 9], 5 -> 1;  [3, 5, 5, 9], 10 -> 4
     Must be O(log n): binary search (LeetCode 35, Search Insert Position)."""
     # your code here (delete the raise line)
-    raise NotImplementedError
+    low=0
+    high=len(times)
+
+    while low<high:
+        mid=(low+high)//2
+
+        if times[mid]<t:
+            low=mid+1
+        else:
+            high=mid
+    return low
 
 
 def k_heaviest(weights, k):
     """The k heaviest bag weights, heaviest first. Example: [7, 2, 9, 4, 9], 2 -> [9, 9]
     Use a min-heap of size k: O(n log k), not a full sort (LeetCode 215 / 703)."""
     # your code here (delete the raise line)
-    raise NotImplementedError
+    heap=[]
+
+    for num in weights:
+        heapq.heappush(heap,num)
+
+        if len(heap) > k:
+            heapq.heappop(heap)
+    return sorted(heap, reverse=True)
 
 
 def merge_feeds(feeds):
@@ -36,7 +62,25 @@ def merge_feeds(feeds):
     Example: [[(1, "A"), (4, "B")], [(2, "C")], []] -> [(1, "A"), (2, "C"), (4, "B")]
     Use a heap holding the next event of each feed (LeetCode 23, Merge k Sorted Lists)."""
     # your code here (delete the raise line)
-    raise NotImplementedError
+    heap=[]
+
+    for i in range (len(feeds)):
+        if len(feeds[i])>0:
+            heapq.heappush(heap,(feeds[i][0],i,0))
+    result=[]
+
+    while heap:
+        value,feed_index, position=heapq.heappop(heap)
+
+        result.append(value)
+
+        next_pos=position+1
+
+        if next_pos <len(feeds[feed_index]):
+            next_val=feeds[feed_index][next_pos]
+
+            heapq.heappush(heap,(next_val,feed_index,next_pos))
+    return result
 
 
 def min_trolley_capacity(bags, trips):
@@ -45,7 +89,30 @@ def min_trolley_capacity(bags, trips):
     Example: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5 -> 15
     Pattern: binary search on the ANSWER (LeetCode 1011). Range: max(bags) .. sum(bags)."""
     # your code here (delete the raise line)
-    raise NotImplementedError
+
+    def fits(capacity):
+        used_trips=1
+        current_load=0
+
+        for bag in bags:
+            if current_load+bag<=capacity:
+                current_load=current_load+bag
+            else:
+                current_load=bag
+                used_trips=used_trips+1
+        return used_trips<=trips
+
+    low=max(bags)
+    high=sum(bags)
+
+    while low<high:
+        mid=(low+high)//2
+
+        if fits(mid):
+            high=mid
+        else:
+            low=mid+1
+    return low
 
 
 def _timing_search():

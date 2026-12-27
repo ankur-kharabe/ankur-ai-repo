@@ -13,3 +13,6 @@ __pycache__/
 *.zip
 # Day 4: service logs stay in the Codespace
 logs/
+# Day 5: embedding vectors are rebuilt from handbook.md, never committed
+day05/.cache/
+day05/retrieval_results.csv

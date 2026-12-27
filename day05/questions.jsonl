@@ -1,0 +1,16 @@
+{"qid": "Q01", "kind": "paraphrase", "question": "My flight from Vilnius to Lisbon landed 4 hours late. How much money can I get?", "relevant": ["P02", "P03"]}
+{"qid": "Q02", "kind": "paraphrase", "question": "A bird hit the engine. Can the airline refuse to pay me?", "relevant": ["P06"]}
+{"qid": "Q03", "kind": "paraphrase", "question": "The airline cancelled my flight 10 days before departure. Do I get compensation?", "relevant": ["P05"]}
+{"qid": "Q04", "kind": "paraphrase", "question": "Do they have to give me food while I am stuck at the airport?", "relevant": ["P07"]}
+{"qid": "Q05", "kind": "paraphrase", "question": "My suitcase came back broken. How long do I have to complain?", "relevant": ["P12", "S02"]}
+{"qid": "Q06", "kind": "paraphrase", "question": "What is the most an airline will pay for lost luggage?", "relevant": ["P11"]}
+{"qid": "Q07", "kind": "paraphrase", "question": "I paid for business but they put me in economy.", "relevant": ["P10"]}
+{"qid": "Q08", "kind": "paraphrase", "question": "My flight is 6 hours late and I don't want to go any more.", "relevant": ["P08"]}
+{"qid": "Q09", "kind": "exact", "question": "What does SOP-BG-07 say?", "relevant": ["S02"]}
+{"qid": "Q10", "kind": "exact", "question": "Meal voucher amount at VNO", "relevant": ["S01"]}
+{"qid": "Q11", "kind": "paraphrase", "question": "I missed my connection in Frankfurt; both flights were on one ticket.", "relevant": ["P14"]}
+{"qid": "Q12", "kind": "paraphrase", "question": "Am I protected on a flight from New York to Riga on an American carrier?", "relevant": ["P01"]}
+{"qid": "Q13", "kind": "paraphrase", "question": "They sold too many seats and would not let me on the plane.", "relevant": ["P09"]}
+{"qid": "Q14", "kind": "exact", "question": "PIR reference for a damaged bag", "relevant": ["S02"]}
+{"qid": "Q15", "kind": "paraphrase", "question": "I use a wheelchair. Who helps me at the airport?", "relevant": ["P16"]}
+{"qid": "Q16", "kind": "exact", "question": "When must an agent call the duty manager?", "relevant": ["S03"]}

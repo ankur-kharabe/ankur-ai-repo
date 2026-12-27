@@ -14,3 +14,4 @@
 {"qid": "Q14", "kind": "exact", "question": "PIR reference for a damaged bag", "relevant": ["S02"]}
 {"qid": "Q15", "kind": "paraphrase", "question": "I use a wheelchair. Who helps me at the airport?", "relevant": ["P16"]}
 {"qid": "Q16", "kind": "exact", "question": "When must an agent call the duty manager?", "relevant": ["S03"]}
+{"qid":"Q17","kind":"paraphrase","question":"Mano lagaminas dingo. Kiek pinigu galiu gauti?", "relevant":["P11"]}

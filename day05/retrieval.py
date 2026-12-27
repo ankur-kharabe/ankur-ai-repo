@@ -187,7 +187,7 @@ def rrf(rankings, k=60):
 class Searcher:
     """Build once (the batch step), then search many times."""
 
-    def __init__(self, passages=None, embedder=None, rrf_k=60):
+    def __init__(self, passages=None, embedder=None, rrf_k=10):
         self.passages = passages or load_passages()
         self.ids = [p["id"] for p in self.passages]
         texts = [p["title"] + ". " + p["text"] for p in self.passages]

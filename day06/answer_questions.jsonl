@@ -1,0 +1,16 @@
+{"qid": "A01", "answerable": true, "question": "My flight from Vilnius to Lisbon arrived 4 hours late. How much compensation can I get?", "sections": ["1.2"], "must_include": ["400"]}
+{"qid": "A02", "answerable": true, "question": "How much is the meal voucher at VNO after a 2 hour delay?", "sections": ["3.2"], "must_include": ["12"]}
+{"qid": "A03", "answerable": true, "question": "A bird hit the engine and we waited 5 hours. Do we still get food?", "sections": ["1.4", "3.1", "3.2"], "must_include": []}
+{"qid": "A04", "answerable": true, "question": "My suitcase arrived damaged. How long do I have to report it?", "sections": ["5.1"], "must_include": ["7"]}
+{"qid": "A05", "answerable": true, "question": "My bag is delayed. How much can I spend on toiletries per day?", "sections": ["5.3"], "must_include": ["60"]}
+{"qid": "A06", "answerable": true, "question": "Nobody offered me a hotel in Riga, so I booked one myself. What is the most I get back per night?", "sections": ["3.3"], "must_include": ["140"]}
+{"qid": "A07", "answerable": true, "question": "I paid for business class but sat in economy on a 1,200 km flight. What do I get back?", "sections": ["4.2"], "must_include": ["30"]}
+{"qid": "A08", "answerable": true, "question": "The airline cancelled my flight 10 days before departure. Is compensation owed?", "sections": ["2.2"], "must_include": []}
+{"qid": "A09", "answerable": true, "question": "My departure is 6 hours late and I don't want to travel any more. What can I do?", "sections": ["1.5"], "must_include": ["seven"]}
+{"qid": "A10", "answerable": true, "question": "When must an agent call the duty manager?", "sections": ["6.2"], "must_include": ["50"]}
+{"qid": "A11", "answerable": true, "question": "When can a delayed bag be treated as lost?", "sections": ["5.4"], "must_include": ["21"]}
+{"qid": "A12", "answerable": true, "question": "Where is the assistance desk for wheelchair users at Vilnius?", "sections": ["6.1"], "must_include": ["A1"]}
+{"qid": "U01", "answerable": false, "question": "Can I take my cat in the cabin on a flight to Oslo?", "sections": [], "must_include": []}
+{"qid": "U02", "answerable": false, "question": "What is the checked baggage allowance on a Basic fare?", "sections": [], "must_include": []}
+{"qid": "U03", "answerable": false, "question": "Is Wi-Fi free on BalticWings flights?", "sections": [], "must_include": []}
+{"qid": "U04", "answerable": false, "question": "How many loyalty points do I earn on a flight to Berlin?", "sections": [], "must_include": []}

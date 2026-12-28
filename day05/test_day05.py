@@ -23,7 +23,7 @@ def test_handbook_splits_into_19_passages_with_unique_ids():
 def test_every_question_points_at_real_passages():
     ids = {p["id"] for p in R.load_passages()}
     qs = R.load_questions()
-    assert len(qs) == 16
+    assert len(qs) == 17
     assert all(set(q["relevant"]) <= ids and q["kind"] in ("exact", "paraphrase") for q in qs)
 
 

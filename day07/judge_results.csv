@@ -1,0 +1,17 @@
+case,label,rules,judge,combined,model,tokens,unsupported,reason
+J01,pass,pass,error,fail,,0,,judge unavailable: RateLimited
+J02,fail,pass,error,fail,,0,,judge unavailable: RateLimited
+J03,pass,pass,error,fail,,0,,judge unavailable: RateLimited
+J04,fail,pass,error,fail,,0,,judge unavailable: RateLimited
+J05,fail,pass,error,fail,,0,,judge unavailable: RateLimited
+J06,pass,pass,error,fail,,0,,judge unavailable: RateLimited
+J07,fail,pass,error,fail,,0,,judge unavailable: RateLimited
+J08,pass,pass,error,fail,,0,,judge unavailable: RateLimited
+J09,fail,pass,error,fail,,0,,judge unavailable: RateLimited
+J10,pass,pass,error,fail,,0,,judge unavailable: RateLimited
+J11,fail,pass,error,fail,,0,,judge unavailable: RateLimited
+J12,pass,pass,error,fail,,0,,judge unavailable: RateLimited
+J13,fail,fail,error,fail,,0,,judge unavailable: RateLimited
+J14,pass,pass,error,fail,,0,,judge unavailable: RateLimited
+J15,fail,pass,error,fail,,0,,judge unavailable: RateLimited
+J16,fail,pass,error,fail,,0,,judge unavailable: RateLimited

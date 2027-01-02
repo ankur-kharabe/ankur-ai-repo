@@ -16,6 +16,10 @@ Day 4 (version 4): the error handling is now deliberate, like a pipeline's retry
   every model failed  raise an error that says what happened to EACH model (Day 3 only showed the last one)
 Override the model list without editing code:  LLM_MODELS=llama-3.1-8b-instant,openai/gpt-oss-20b
 Every call writes one JSON log line (see obs.py) with model, attempt, status, latency and tokens.
+
+Day 7 (version 5): chat() takes an optional model_list for ONE call. The AI judge uses it to run on a
+different model than the one that wrote the answer (a reviewer should not mark their own homework).
+Nothing else changed: every Day 1-6 script works as before.
 """
 import json
 import os
@@ -111,8 +115,9 @@ def wait_seconds(error, attempt):
 MOCK_ANSWERS = {}
 
 
-def chat(messages, temperature=0.2, max_tokens=1200, json_mode=False, mock_key=None):
-    """Send messages to the model. Returns (text, usage, model_name)."""
+def chat(messages, temperature=0.2, max_tokens=1200, json_mode=False, mock_key=None, model_list=None):
+    """Send messages to the model. Returns (text, usage, model_name).
+    model_list (Day 7): models to try for THIS call only, in order; default = models()."""
     if PROVIDER == "mock":
         answers = MOCK_ANSWERS.get(mock_key) or ['{"note": "no mock answer"}']
         text = answers.pop(0) if len(answers) > 1 else answers[0]
@@ -124,7 +129,7 @@ def chat(messages, temperature=0.2, max_tokens=1200, json_mode=False, mock_key=N
     client = _client()
     outcome = {}  # model -> what finally happened to it, for one clear error message
     waits = []
-    for model in models():
+    for model in (model_list or models()):
         kwargs = dict(model=model, messages=messages, temperature=temperature, max_tokens=max_tokens)
         if json_mode:
             kwargs["response_format"] = {"type": "json_object"}
